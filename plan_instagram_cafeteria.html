@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan Instagram — Cafetería</title>
+<style>
+:root {
+  --espresso: #2C1A0E;
+  --coffee: #6B3A2A;
+  --latte: #C4956A;
+  --cream: #FDF6EC;
+  --ritual-c: #D97706;
+  --ritual-bg: #FFFBEB;
+  --grano-c: #7C3F1F;
+  --grano-bg: #FEF3E8;
+  --bebida-c: #B45309;
+  --bebida-bg: #FFF7ED;
+  --com-c: #059669;
+  --com-bg: #ECFDF5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--cream); color: var(--espresso); min-height: 100vh; }
+
+header { background: var(--espresso); color: white; padding: 18px 24px; display: flex; align-items: center; gap: 16px; }
+.header-icon { font-size: 32px; }
+.header-text h1 { font-size: 18px; font-weight: 700; }
+.header-text p { font-size: 12px; opacity: 0.6; margin-top: 2px; }
+
+.tabs { background: white; border-bottom: 2px solid #EDE5DC; display: flex; padding: 0 20px; gap: 4px; overflow-x: auto; }
+.tab { padding: 14px 18px; font-size: 13px; font-weight: 600; color: #999; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; transition: all 0.2s; }
+.tab.active { color: var(--coffee); border-bottom-color: var(--coffee); }
+.tab:hover:not(.active) { color: #666; }
+
+.container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+.hidden { display: none !important; }
+
+.cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+.month-title { font-size: 22px; font-weight: 800; color: var(--espresso); }
+.month-nav { display: flex; gap: 6px; }
+.nav-btn { width: 36px; height: 36px; border: 2px solid #DDD; background: white; border-radius: 8px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; color: #666; }
+.nav-btn:hover { border-color: var(--coffee); color: var(--coffee); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: #555; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 3px; }
+.wd { text-align: center; font-size: 10px; font-weight: 700; color: #AAA; text-transform: uppercase; padding: 6px 0; letter-spacing: 0.5px; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.day { background: white; border-radius: 8px; padding: 7px 7px 7px 11px; min-height: 92px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; position: relative; overflow: hidden; }
+.day:hover { border-color: var(--latte); box-shadow: 0 3px 10px rgba(0,0,0,0.08); transform: translateY(-1px); }
+.day.empty { background: transparent; cursor: default; min-height: 92px; }
+.day.empty:hover { transform: none; box-shadow: none; border-color: transparent; }
+.day.today { border-color: var(--coffee) !important; }
+.day.past { opacity: 0.45; }
+.day.past:hover { opacity: 0.6; }
+
+.d-strip { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 8px 0 0 8px; }
+.d-num { font-size: 12px; font-weight: 700; color: var(--espresso); margin-bottom: 5px; }
+.day.today .d-num { background: var(--coffee); color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+.d-fmt { font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 3px; display: inline-block; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.2px; }
+.d-title { font-size: 10px; color: #555; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.d-special { font-size: 9px; color: #D97706; font-weight: 700; margin-top: 3px; }
+.st-badge { position: absolute; top: 5px; right: 5px; font-size: 8px; background: linear-gradient(135deg,#F58529,#DD2A7B,#8134AF); color: white; border-radius: 3px; padding: 1px 3px; font-weight: 800; letter-spacing: 0.3px; }
+
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+.overlay.open { display: flex; }
+.modal { background: white; border-radius: 16px; max-width: 540px; width: 100%; max-height: 88vh; overflow-y: auto; position: relative; }
+.modal-hdr { padding: 20px 24px 16px; border-bottom: 1px solid #F0E6DC; position: sticky; top: 0; background: white; border-radius: 16px 16px 0 0; }
+.m-date { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #AAA; margin-bottom: 3px; }
+.m-title { font-size: 19px; font-weight: 800; color: var(--espresso); line-height: 1.2; }
+.m-pilar { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; margin-top: 8px; }
+.close-btn { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border: none; background: #F0EAE3; border-radius: 50%; cursor: pointer; font-size: 14px; color: #666; display: flex; align-items: center; justify-content: center; }
+.close-btn:hover { background: #E5DDD5; }
+.modal-body { padding: 20px 24px; }
+.m-sec { margin-bottom: 20px; }
+.m-sec-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #BBB; margin-bottom: 7px; }
+.m-sec-body { font-size: 14px; line-height: 1.65; color: #333; }
+.fmt-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+.hora-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--cream); border: 1px solid #E0D4C8; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--coffee); margin-left: 8px; }
+.caption-box { background: #F9F4EE; border-left: 3px solid var(--latte); border-radius: 0 8px 8px 0; padding: 12px 14px; font-size: 13px; line-height: 1.7; color: #444; font-style: italic; }
+.story-box { background: linear-gradient(135deg,#FFF0F8,#EEE8FF); border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #4A0068; }
+.tip-box { background: var(--com-bg); border-radius: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.5; color: #065F46; }
+.special-box { background: #FFFBEB; border-radius: 8px; padding: 12px 14px; font-size: 13px; color: #92400E; font-weight: 600; border: 1px solid #FDE68A; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag { background: #EEF2FF; color: #4338CA; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+.s-title { font-size: 17px; font-weight: 800; color: var(--espresso); margin-bottom: 14px; margin-top: 8px; }
+.pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.pilar-card { background: white; border-radius: 12px; padding: 18px; border-top: 4px solid; }
+.pilar-card .pct { font-size: 26px; font-weight: 900; margin-bottom: 4px; }
+.pilar-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+.pilar-card p { font-size: 12px; color: #666; line-height: 1.5; }
+.pose-box { background: white; border-radius: 12px; padding: 20px; margin-bottom: 28px; }
+.pose-quote { font-size: 17px; font-weight: 700; color: var(--espresso); font-style: italic; margin-bottom: 10px; border-left: 4px solid var(--latte); padding-left: 14px; }
+.pose-box p { font-size: 13px; color: #666; line-height: 1.65; }
+.list-items { display: flex; flex-direction: column; gap: 10px; }
+.list-item { background: white; border-radius: 10px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+.li-icon { font-size: 20px; flex-shrink: 0; }
+.list-item h4 { font-size: 13px; font-weight: 700; margin-bottom: 3px; color: var(--espresso); }
+.list-item p { font-size: 12px; color: #666; line-height: 1.5; }
+
+.ht-section { background: white; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
+.ht-level { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #AAA; margin-bottom: 10px; }
+.ht-level.gold { color: #D97706; }
+.ht-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.ht-tag { background: #EEF2FF; color: #4338CA; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.ht-tag.warm { background: #FEF3C7; color: #92400E; }
+.ht-note { font-size: 11px; color: #AAA; margin-bottom: 8px; }
+.ht-tip { background: var(--com-bg); border-radius: 8px; padding: 12px 14px; font-size: 12px; color: #065F46; line-height: 1.5; margin-top: 12px; }
+
+.top5-item { background: white; border-radius: 10px; padding: 14px 16px; display: flex; gap: 12px; border-left: 4px solid; }
+.top5-item .num { font-size: 20px; flex-shrink: 0; }
+.top5-item h4 { font-size: 13px; font-weight: 700; margin-bottom: 3px; color: var(--espresso); }
+.top5-item p { font-size: 12px; color: #666; line-height: 1.5; }
+.checklist-wrap { background: white; border-radius: 12px; padding: 16px 20px; margin-bottom: 28px; }
+.cl-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid #F5EFE8; cursor: pointer; user-select: none; }
+.cl-item:last-child { border-bottom: none; }
+.cl-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #DDD; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; font-size: 10px; color: white; }
+.cl-check.done { background: var(--com-c); border-color: var(--com-c); }
+.cl-label { font-size: 13px; color: #333; line-height: 1.4; transition: all 0.2s; }
+.cl-label.done { color: #AAA; text-decoration: line-through; }
+.plan-item { background: white; border-radius: 10px; padding: 14px 16px; display: flex; gap: 12px; }
+.plan-item .wi { font-size: 18px; flex-shrink: 0; }
+.plan-item h4 { font-size: 13px; font-weight: 700; margin-bottom: 3px; color: var(--espresso); }
+.plan-item p { font-size: 12px; color: #666; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">☕</div>
+  <div class="header-text">
+    <h1>Plan de Contenido Instagram</h1>
+    <p>Cafetería al paso · Tostado propio · Mayo–Junio 2026</p>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('cal')">📅 Calendario</div>
+  <div class="tab" onclick="switchTab('strat')">🎯 Estrategia</div>
+  <div class="tab" onclick="switchTab('ht')">🏷️ Hashtags</div>
+  <div class="tab" onclick="switchTab('tips')">💡 Tips y Checklist</div>
+</div>
+
+<div class="container">
+
+  <!-- CALENDARIO -->
+  <div id="tab-cal">
+    <div class="legend">
+      <div class="leg"><div class="leg-dot" style="background:var(--ritual-c)"></div>Ritual del paso</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--grano-c)"></div>Grano y tostado</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--bebida-c)"></div>La bebida</div>
+      <div class="leg"><div class="leg-dot" style="background:var(--com-c)"></div>Comunidad</div>
+      <div class="leg" style="margin-left:auto;font-size:10px;color:#8134AF;font-weight:700">ST = Story del día</div>
+    </div>
+    <div class="cal-top">
+      <div class="month-title" id="monthTitle"></div>
+      <div class="month-nav">
+        <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+        <button class="nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="weekdays">
+      <div class="wd">Lun</div><div class="wd">Mar</div><div class="wd">Mié</div>
+      <div class="wd">Jue</div><div class="wd">Vie</div><div class="wd">Sáb</div><div class="wd">Dom</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <p style="font-size:11px;color:#AAA;margin-top:12px;text-align:center">Haz clic en cualquier día para ver el brief completo del post, caption sugerido, hashtags y tip del día.</p>
+  </div>
+
+  <!-- ESTRATEGIA -->
+  <div id="tab-strat" class="hidden">
+    <div class="s-title">Tu posicionamiento único</div>
+    <div class="pose-box">
+      <div class="pose-quote">"El café que tomas lo tostamos nosotros. Del grano a tu vaso."</div>
+      <p>Tu diferenciador no es "ser una cafetería más". El <strong>tostado propio</strong> es un activo narrativo enorme que la mayoría de cafeterías no tiene. El formato <strong>al paso</strong> refuerza rapidez sin sacrificar calidad — conecta con trabajadores, estudiantes y gente que quiere buen café sin perder tiempo. Todo el contenido debe reforzar estas dos ideas.</p>
+    </div>
+
+    <div class="s-title">Los 4 Pilares de Contenido</div>
+    <div class="pilares">
+      <div class="pilar-card" style="border-color:var(--ritual-c)">
+        <div class="pct" style="color:var(--ritual-c)">30%</div>
+        <h3>🏃 Ritual del paso</h3>
+        <p>Mañanas, rapidez, energía. La experiencia de ir al paso antes del trabajo. El cliente como protagonista.</p>
+      </div>
+      <div class="pilar-card" style="border-color:var(--grano-c)">
+        <div class="pct" style="color:var(--grano-c)">30%</div>
+        <h3>☕ El grano y el tostado</h3>
+        <p>Tu diferenciador #1. Proceso de tostar, orígenes del café, frescura. Contenido que nadie más puede replicar.</p>
+      </div>
+      <div class="pilar-card" style="border-color:var(--bebida-c)">
+        <div class="pct" style="color:var(--bebida-c)">25%</div>
+        <h3>🥛 La bebida en acción</h3>
+        <p>Extracción, textura, latte art, vapor. El vaso listo para llevar como protagonista visual absoluto.</p>
+      </div>
+      <div class="pilar-card" style="border-color:var(--com-c)">
+        <div class="pct" style="color:var(--com-c)">15%</div>
+        <h3>💬 Comunidad y educación</h3>
+        <p>Preguntas, encuestas, datos de café, testimonios. Contenido que genera conversación y fideliza.</p>
+      </div>
+    </div>
+
+    <div class="s-title">Formatos de Reels más efectivos para tu negocio</div>
+    <div class="list-items">
+      <div class="list-item"><div class="li-icon">🎬</div><div><h4>"Del grano al vaso" — 15 seg</h4><p>Grano verde → tostador → molienda → extracción → entrega. Sin palabras, solo música. Muy compartible y exclusivo de tu cafetería.</p></div></div>
+      <div class="list-item"><div class="li-icon">🎬</div><div><h4>"La extracción perfecta"</h4><p>Primer plano del espresso cayendo, la crema formándose. Audio ASMR o música tranquila. Altísima retención — la gente lo ve entero.</p></div></div>
+      <div class="list-item"><div class="li-icon">🎬</div><div><h4>"Tu café de las 8am"</h4><p>Estilo morning routine con el café como protagonista. Conecta con quien va al paso antes del trabajo — tu cliente ideal.</p></div></div>
+      <div class="list-item"><div class="li-icon">🎬</div><div><h4>"¿Sabías que?" — educativo</h4><p>Dato breve con texto en pantalla. Ej: "El café pierde 60% de su aroma 15 min después de molerlo. Por eso molemos al momento." Genera muchos guardados.</p></div></div>
+      <div class="list-item"><div class="li-icon">🎬</div><div><h4>#LoteDelMes — serie recurrente</h4><p>Cada vez que entra café nuevo: origen, proceso, notas de sabor, en qué bebidas va. Crea expectativa y fideliza a largo plazo.</p></div></div>
+    </div>
+
+    <div class="s-title" style="margin-top:24px">Tácticas de conversión — seguidores a visitas</div>
+    <div class="list-items">
+      <div class="list-item"><div class="li-icon">🔑</div><div><h4>Contraseña "PRIMERA VEZ"</h4><p>Story: "Si es tu primera vez, di PRIMERA VEZ en caja y el segundo café sale a mitad de precio." Medible, traceable y trae gente.</p></div></div>
+      <div class="list-item"><div class="li-icon">🌅</div><div><h4>Stories matutinas diarias — 7am</h4><p>Cada mañana: foto o video de la bebida del día + ubicación + horario. Exactamente cuando tu cliente ideal está en Instagram.</p></div></div>
+      <div class="list-item"><div class="li-icon">📍</div><div><h4>Geotag en absolutamente todo</h4><p>Sin excepción. Cuando alguien cerca busca cafeterías, apareces. Ya creaste la ubicación en Facebook — úsala en cada post.</p></div></div>
+      <div class="list-item"><div class="li-icon">🤝</div><div><h4>Micro-influencers locales</h4><p>Cuentas de 1K–10K seguidores en tu ciudad (foodies, rutinas de mañana, lifestyle). Café gratis a cambio de una Story o Reel.</p></div></div>
+      <div class="list-item"><div class="li-icon">💬</div><div><h4>Responder DMs en menos de 1 hora</h4><p>Alguien que pregunta "¿a qué hora abren?" está a un paso de ir. Si tardas 4 horas → ya fue. Prioriza el horario de mañana.</p></div></div>
+    </div>
+  </div>
+
+  <!-- HASHTAGS -->
+  <div id="tab-ht" class="hidden">
+    <p style="font-size:13px;color:#666;margin-bottom:16px;line-height:1.6">Usa entre <strong>8 y 15 hashtags</strong> por publicación, combinando los tres niveles. El nivel 3 (local) es el más importante para convertir en visitas reales.</p>
+    <div class="ht-section">
+      <div class="ht-level">Nivel 1 — Café especialidad (tu nicho, menos competencia)</div>
+      <div class="ht-tags">
+        <span class="ht-tag">#specialtycoffee</span><span class="ht-tag">#coffeeroaster</span><span class="ht-tag">#craftcoffee</span><span class="ht-tag">#freshroasted</span><span class="ht-tag">#singleorigin</span><span class="ht-tag">#barista</span><span class="ht-tag">#thirdwavecoffee</span><span class="ht-tag">#roastery</span>
+      </div>
+    </div>
+    <div class="ht-section">
+      <div class="ht-level">Nivel 2 — Audiencia cafetera (alcance amplio)</div>
+      <div class="ht-tags">
+        <span class="ht-tag">#coffeelovers</span><span class="ht-tag">#coffeetime</span><span class="ht-tag">#espresso</span><span class="ht-tag">#latteart</span><span class="ht-tag">#coffeeshop</span><span class="ht-tag">#baristalife</span><span class="ht-tag">#coffeeaddict</span><span class="ht-tag">#morningcoffee</span><span class="ht-tag">#coffeebar</span>
+      </div>
+    </div>
+    <div class="ht-section">
+      <div class="ht-level gold">⭐ Nivel 3 — Local (el más importante para visitas físicas)</div>
+      <div class="ht-note">Reemplaza [Ciudad] y [Barrio] con los datos reales de tu local.</div>
+      <div class="ht-tags">
+        <span class="ht-tag warm">#cafe[Ciudad]</span><span class="ht-tag warm">#cafeteria[Ciudad]</span><span class="ht-tag warm">#cafealpaso</span><span class="ht-tag warm">#[Barrio]</span><span class="ht-tag warm">#cafeteria[Barrio]</span><span class="ht-tag warm">#[NombreCafeteria]</span><span class="ht-tag warm">#specialtycoffee[Ciudad]</span>
+      </div>
+      <div class="ht-tip">💡 El nivel 1 (specialty + tostado) compite con mucho menos ruido que #coffee genérico y llega a gente que paga por calidad — tu cliente ideal. Combínalos siempre con hashtags locales.</div>
+    </div>
+    <div class="ht-section">
+      <div class="ht-level">Para contenido del proceso de tostado</div>
+      <div class="ht-tags">
+        <span class="ht-tag">#coffeeroasting</span><span class="ht-tag">#roastedcoffee</span><span class="ht-tag">#greenbean</span><span class="ht-tag">#coffeeprocess</span><span class="ht-tag">#freshcoffee</span><span class="ht-tag">#LoteDelMes</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIPS -->
+  <div id="tab-tips" class="hidden">
+    <div class="s-title">Los 5 movimientos más importantes</div>
+    <div class="list-items" style="margin-bottom:28px">
+      <div class="top5-item" style="border-color:var(--ritual-c)"><div class="num">1️⃣</div><div><h4>Muestra el tostado propio en Reels</h4><p>Tu diferenciador #1. Nadie en tu área puede hacer este contenido igual. El proceso de tostar, el cambio de color del grano, el crack — todo es contenido exclusivo y muy atractivo.</p></div></div>
+      <div class="top5-item" style="border-color:var(--grano-c)"><div class="num">2️⃣</div><div><h4>Stories matutinas todos los días a las 7–8am</h4><p>Cuando tu cliente (el que va al paso antes del trabajo) está activo en Instagram. Una Story diaria del pedido del día es tu herramienta más poderosa de conversión.</p></div></div>
+      <div class="top5-item" style="border-color:var(--bebida-c)"><div class="num">3️⃣</div><div><h4>Geotag en absolutamente todo</h4><p>Sin excepción. Cuando alguien cerca busca cafeterías, apareces. Ya creaste la ubicación en Facebook — úsala en cada publicación.</p></div></div>
+      <div class="top5-item" style="border-color:var(--com-c)"><div class="num">4️⃣</div><div><h4>Contraseña "PRIMERA VEZ"</h4><p>Publica en Stories: "Si es tu primera vez, di PRIMERA VEZ en caja y el segundo café te sale a mitad de precio." Medible, traceable y trae gente al local.</p></div></div>
+      <div class="top5-item" style="border-color:#4338CA"><div class="num">5️⃣</div><div><h4>Responder DMs en menos de 1 hora</h4><p>Alguien que pregunta "¿a qué hora abren?" está a un paso de ir. Si tardas 4 horas, ya fue. El algoritmo también premia la interacción rápida.</p></div></div>
+    </div>
+
+    <div class="s-title">Perfil optimizado — Checklist interactivo</div>
+    <div class="checklist-wrap" id="checklist"></div>
+
+    <div class="s-title">Plan de acción — Primeros 30 días</div>
+    <div class="list-items" style="margin-bottom:28px">
+      <div class="plan-item"><div class="wi">📅</div><div><h4>Semana 1 (Mayo 4–10)</h4><p>Optimiza el perfil completo: bio, link en bio, foto de perfil, Stories destacadas. Graba 3 Reels del proceso de tostado. Crea grupos de hashtags guardados en Instagram.</p></div></div>
+      <div class="plan-item"><div class="wi">📅</div><div><h4>Semana 2 (Mayo 11–17)</h4><p>Lanza el calendario editorial. Empieza Stories matutinas diarias a las 7am. Activa la contraseña "PRIMERA VEZ". Responde todos los comentarios en menos de 1 hora.</p></div></div>
+      <div class="plan-item"><div class="wi">📅</div><div><h4>Semana 3 (Mayo 18–24)</h4><p>Lanza la serie #LoteDelMes con el café actual. Contacta 3–5 micro-influencers locales para canje. Prueba un Reel con audio trending del momento.</p></div></div>
+      <div class="plan-item"><div class="wi">📅</div><div><h4>Semana 4 (Mayo 25–31)</h4><p>Revisa métricas: ¿qué Reels tuvieron más alcance? ¿qué post tuvo más guardados? Duplica ese tipo de contenido. Planifica junio con los aprendizajes.</p></div></div>
+    </div>
+
+    <div class="s-title">Métricas clave a monitorear</div>
+    <div style="background:white;border-radius:12px;padding:16px 20px;overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:400px">
+        <thead><tr style="border-bottom:2px solid #F0E8DC">
+          <th style="text-align:left;padding:8px 0;color:#AAA;font-size:10px;text-transform:uppercase;letter-spacing:0.5px">Métrica</th>
+          <th style="text-align:left;padding:8px 0;color:#AAA;font-size:10px;text-transform:uppercase;letter-spacing:0.5px">Qué mide</th>
+          <th style="text-align:left;padding:8px 0;color:#AAA;font-size:10px;text-transform:uppercase;letter-spacing:0.5px">Meta</th>
+        </tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #F5EFE8"><td style="padding:10px 0;font-weight:600">Alcance de Reels</td><td style="padding:10px 0;color:#666">Personas que vieron tus videos</td><td style="padding:10px 0;color:var(--com-c);font-weight:600">+15% mensual</td></tr>
+          <tr style="border-bottom:1px solid #F5EFE8"><td style="padding:10px 0;font-weight:600">Guardados</td><td style="padding:10px 0;color:#666">Contenido de alto valor percibido</td><td style="padding:10px 0;color:var(--com-c);font-weight:600">20–30 por post edu.</td></tr>
+          <tr style="border-bottom:1px solid #F5EFE8"><td style="padding:10px 0;font-weight:600">Clics en dirección ⭐</td><td style="padding:10px 0;color:#666">Gente que quiere ir al local</td><td style="padding:10px 0;color:var(--com-c);font-weight:600">KPI #1 de conversión</td></tr>
+          <tr style="border-bottom:1px solid #F5EFE8"><td style="padding:10px 0;font-weight:600">DMs recibidos</td><td style="padding:10px 0;color:#666">Preguntas de horario, menú, etc.</td><td style="padding:10px 0;color:var(--com-c);font-weight:600">Cada uno = cliente potencial</td></tr>
+          <tr><td style="padding:10px 0;font-weight:600">Seguidores nuevos</td><td style="padding:10px 0;color:#666">Crecimiento neto mensual</td><td style="padding:10px 0;color:var(--com-c);font-weight:600">+150–400 / mes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeOverlay(event)">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <div class="modal-hdr">
+      <div class="m-date" id="mDate"></div>
+      <div class="m-title" id="mTitle"></div>
+      <span class="m-pilar" id="mPilar"></span>
+    </div>
+    <div class="modal-body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const P = {
+  ritual:    { c:'#D97706', bg:'#FFFBEB', label:'Ritual del paso',       icon:'🏃' },
+  grano:     { c:'#7C3F1F', bg:'#FEF3E8', label:'El grano y el tostado', icon:'☕' },
+  bebida:    { c:'#B45309', bg:'#FFF7ED', label:'La bebida en acción',    icon:'🥛' },
+  comunidad: { c:'#059669', bg:'#ECFDF5', label:'Comunidad y educación',  icon:'💬' }
+};
+
+// 4 templates rotating. dayIdx: 0=Lun … 6=Dom
+const T = {
+  A: {
+    0: { pilar:'ritual',    fmt:'🎬 Reel',     titulo:'Así empieza la semana',       idea:'Video rápido del local abriéndose: el primer espresso del día cayendo, vapor subiendo, el primer cliente entrando. Energético y auténtico.',         caption:'La semana empieza mejor con buen café ☕\nTe esperamos desde las 7am.\n📍 [Tu dirección]',         story:'"Abrimos 🔓 ¿Ya tomaste tu café?" + poll Sí / Todavía no',                                          tip:'Filma el momento exacto en que enciendes la máquina — ese detalle conecta mucho con quien lo ve antes de salir de su casa.', horario:'7am – 9am',   tags:['#specialtycoffee','#lunes','#cafealpaso','#morningcoffee','#baristalife','#cafe[Ciudad]'] },
+    1: { pilar:'grano',     fmt:'📸 Carrusel', titulo:'El origen de nuestro lote',   idea:'3–4 slides: foto del grano verde, mapa del país de origen, datos del tueste (temperatura, nivel), y la bebida final. Cuenta de dónde viene el café que sirves hoy.', caption:'Cada sorbo tiene historia 🌍\nDesliza para conocer de dónde viene tu café ☕\n#LoteDelMes', story:'"¿Conocías este café?" + encuesta Sí/No + mapa del origen',                                           tip:'El primer slide debe ser el más impactante (el grano en detalle). El último slide: la bebida lista para tomar.', horario:'10am – 12pm', tags:['#specialtycoffee','#singleorigin','#coffeeroaster','#freshroasted','#coffeelovers','#cafe[Ciudad]'] },
+    2: { pilar:'comunidad', fmt:'📊 Story',    titulo:'¿Espresso o cappuccino?',     idea:'Poll simple con imagen de cada bebida. Dos opciones claras y visuales. Comparte el resultado en la siguiente Story con un comentario divertido.',        caption:'(Solo en Stories — no requiere post en feed)',                                                        story:'"¿Tu orden favorita? ☕" Poll: Espresso solo 🖤 / Cappuccino 🥛 — resultado al día siguiente',      tip:'Las Stories con polls generan 3x más interacciones. Siempre muestra el resultado — eso crea expectativa en tus seguidores.', horario:'8am – 10am',  tags:['#coffeelovers','#cafe[Ciudad]','#cafealpaso'] },
+    3: { pilar:'bebida',    fmt:'🎬 Reel',     titulo:'La extracción perfecta',      idea:'Primer plano del espresso cayendo, la crema formándose en la taza. Sin texto, solo música ambient o ASMR. 10–15 segundos. Termina con el barista entregando el vaso al cliente.', caption:'Así suena un buen espresso ☕\nCada detalle importa.\n📍 [Tu dirección]',                  story:'"Ven a probarlo hoy 📍 [dirección]" + fragmento del Reel',                                          tip:'Los primeros 2 segundos son todo: empieza directamente con el chorro de espresso cayendo — no con el barista preparando.', horario:'11am – 1pm',  tags:['#espresso','#latteart','#barista','#specialtycoffee','#baristalife','#cafe[Ciudad]'] },
+    4: { pilar:'ritual',    fmt:'📸 Foto',     titulo:'El viernes se celebra',       idea:'El vaso para llevar con la calle de fondo. Composición limpia y luminosa. Caption motivador de fin de semana. Las galletas pueden aparecer de fondo como detalle natural.', caption:'El viernes sabe diferente cuando empiezas con buen café ☕\nTe esperamos.\n📍 [Tu dirección]', story:'"🎉 Contraseña de hoy: VIERNES → descuento especial en caja"',                                        tip:'Foto desde adentro del local hacia la calle, con el vaso en primer plano y la ciudad de fondo. Simple y muy efectiva.', horario:'7am – 9am',   tags:['#viernes','#cafealpaso','#specialtycoffee','#coffeelovers','#friday','#cafe[Ciudad]'] },
+    5: { pilar:'grano',     fmt:'🎬 Reel',     titulo:'Así tostamos nuestro café',   idea:'Video del proceso: grano verde → tostador en acción → color cambiando → enfriado → selección. Timelapse o cortes rápidos de 15 segundos. El contenido que nadie más tiene.',  caption:'Del grano verde al café en tu vaso.\nLo tostamos nosotros ☕\n#LoteDelMes 📍 [Tu dirección]',  story:'"¿Sabías que tostamos cada semana para garantizar frescura?" + sticker de pregunta',                 tip:'Graba en primer plano el "crack" — el sonido que hace el grano al abrirse durante el tueste. Es ASMR puro y muy atractivo.', horario:'10am – 12pm', tags:['#coffeeroaster','#freshroasted','#craftcoffee','#specialtycoffee','#thirdwavecoffee','#cafe[Ciudad]'] },
+    6: { pilar:'bebida',    fmt:'📸 Foto',     titulo:'El café del domingo',         idea:'Foto editorial tranquila — luz natural, composición cuidada, el vaso como protagonista absoluto. El domingo no necesita apuro en la imagen. Que se note la calma.',             caption:'El domingo no se apura ☕\nVen a tomarte el tuyo.\n📍 [Tu dirección]',                           story:'"¿Con qué empiezas el domingo?" + sticker de pregunta abierta',                                       tip:'Domingo es el día para la foto más cuidada de la semana. Invierte 20 minutos en encontrar la mejor composición con luz natural.', horario:'9am – 11am',  tags:['#specialtycoffee','#coffeelovers','#domingo','#cafe[Ciudad]','#latteart'] },
+  },
+  B: {
+    0: { pilar:'bebida',    fmt:'🎬 Reel',     titulo:'Tu café de las 8am',          idea:'Reel estilo morning routine — manos sosteniendo el vaso, vapor, el primer sorbo. Conecta con quien va al paso antes del trabajo. Usa audio trending de morning vibes.',       caption:'La pausa que recarga las energías para todo el día ☕\n7am–7pm, siempre al paso.\n📍 [Tu dirección]', story:'"¿Ya tomaste el tuyo? ☕" + encuesta + dirección del local',                                         tip:'Publica este Reel a las 7am exacto — cuando tu cliente ideal está saliendo de su casa o en camino al trabajo.', horario:'7am – 8am',   tags:['#morningcoffee','#cafealpaso','#specialtycoffee','#coffeelovers','#baristalife','#cafe[Ciudad]'] },
+    1: { pilar:'grano',     fmt:'📸 Carrusel', titulo:'Tostado claro vs oscuro',     idea:'Comparación visual: slide 1 ambos granos juntos, slide 2 diferencia de colores, slide 3 en qué bebidas va cada uno, slide 4 cuál tienes esta semana. Muy educativo y shareable.', caption:'¿Sabes qué tueste tiene tu café? 🤔\nAquí te lo explicamos → desliza 👉',                         story:'"¿Claro o oscuro? Vota 👇" + poll + muestra el resultado al día siguiente',                              tip:'Los carruseles educativos generan muchos guardados. El algoritmo interpreta guardados = contenido de calidad y te da más alcance.', horario:'10am – 12pm', tags:['#specialtycoffee','#coffeeroaster','#barista','#craftcoffee','#cafe[Ciudad]'] },
+    2: { pilar:'comunidad', fmt:'📊 Story',    titulo:'¿Cuál es tu orden favorita?', idea:'Sticker de pregunta abierta: "¿Qué pides cuando vienes?" Comparte las respuestas más interesantes de forma anónima. Humaniza la marca y genera comunidad visible.',            caption:'(Solo en Stories)',                                                                                   story:'"¿Qué pides cuando vienes? ☕" + sticker de pregunta abierta + comparte las respuestas durante el día', tip:'Las respuestas al sticker de pregunta abierta son oro — compártelas como Stories anónimas para mostrar comunidad activa.', horario:'8am – 10am',  tags:['#cafe[Ciudad]','#cafealpaso','#coffeelovers'] },
+    3: { pilar:'ritual',    fmt:'🎬 Reel',     titulo:'La pausa perfecta',           idea:'Cliente que llega, pide, recibe y sale con el vaso. El ritual completo y veloz en 15 segundos. Define tu concepto "al paso" sin necesitar palabras.',                          caption:'Rápido no significa menos bueno ☕\nDel mostrador a tu mano en minutos.\n📍 [Tu dirección]',      story:'"¿Cuánto tardas en llegar? 🏃" + encuesta con opciones de distancia',                               tip:'Este Reel publicado al mediodía funciona muy bien — cuando la gente está buscando una pausa del trabajo.',  horario:'12pm – 2pm',  tags:['#cafealpaso','#specialtycoffee','#coffeetime','#barista','#cafe[Ciudad]'] },
+    4: { pilar:'grano',     fmt:'📸 Foto',     titulo:'Café fresco de esta semana',  idea:'Foto del lote fresco con la fecha de tostado visible o en el caption. Genera urgencia y comunica frescura — un valor que el café industrial nunca puede ofrecer.',              caption:'Tostamos el [día] 🔥\nEl café está en su punto esta semana.\nVen antes de que se termine.\n📍 [Tu dirección]', story:'"☕ Café fresco tostado el [día] — disponible hoy. ¡Ven!" + ubicación',    tip:'Incluye la fecha real de tostado en el caption. Esa transparencia genera mucha confianza en quien no te conoce todavía.', horario:'9am – 11am',  tags:['#freshroasted','#specialtycoffee','#coffeeroaster','#singleorigin','#cafe[Ciudad]'] },
+    5: { pilar:'comunidad', fmt:'🎬 Reel',     titulo:'#LoteDelMes — café nuevo',    idea:'Presentación del nuevo lote: origen, nombre del café, notas de sabor, en qué bebidas va a usarse. Voz en off o texto en pantalla. Genera expectativa y fideliza seguidores.',  caption:'☕ Llegó el nuevo lote.\nViene de [país/región] con notas de [sabor].\nVen a probarlo\n#LoteDelMes', story:'"Llegó café nuevo 🌱 ¿Lo conocías?" + sticker de pregunta sobre el origen',           tip:'Con el tiempo, #LoteDelMes se convierte en contenido que tu audiencia espera cada mes. Sé constante con esto.', horario:'11am – 1pm',  tags:['#LoteDelMes','#specialtycoffee','#singleorigin','#coffeeroaster','#freshroasted','#cafe[Ciudad]'] },
+    6: { pilar:'ritual',    fmt:'📸 Foto',     titulo:'Domingo tranquilo',           idea:'Foto más relajada, ambiente dominical. El local en calma o con pocos clientes. El vaso como invitación a empezar bien la semana. Sin apuro en la composición.',                caption:'Recarga energías para la semana ☕\nEl domingo es tuyo.\n📍 [Tu dirección]',                            story:'"¿Cómo va el domingo? ☕" + encuesta + horario del local',                                      tip:'El domingo es para el contenido más relajado. No vendas — invita. La diferencia está en el tono.',      horario:'10am – 12pm', tags:['#specialtycoffee','#coffeelovers','#domingo','#cafe[Ciudad]','#weekend'] },
+  },
+  C: {
+    0: { pilar:'grano',     fmt:'🎬 Reel',     titulo:'¿Sabías que? — dato de café', idea:'"El café pierde 60% de su aroma 15 minutos después de molerlo. Por eso molemos al momento." Texto en pantalla + toma del molino en acción. Educativo y diferenciador.', caption:'Por eso nuestro café sabe diferente 🤓☕\nMolemos al momento, siempre.\n📍 [Tu dirección]',        story:'"¿Sabías esto? 🤔" + sticker de reacción + link al Reel',                                           tip:'Los Reels educativos tienen la mayor tasa de guardados. Guardado = el algoritmo te muestra a más gente sin pagar publicidad.', horario:'8am – 10am',  tags:['#specialtycoffee','#coffeeknowledge','#coffeeroaster','#barista','#craftcoffee','#cafe[Ciudad]'] },
+    1: { pilar:'ritual',    fmt:'📸 Foto',     titulo:'La pausa del martes',         idea:'El martes es el día más gris de la semana — úsalo a tu favor. Foto acogedora con luz cálida, caption que empatiza con ese sentimiento y propone el café como solución.',      caption:'El martes tiene solución ☕\nTe esperamos como siempre.\n📍 [Tu dirección]',                       story:'"Martes again 😅 ¿Ya tomaste tu café?" + reacción de emoji',                                        tip:'El humor suave sobre el martes conecta mucho — es un sentimiento universal que genera comentarios y shares espontáneos.', horario:'7am – 9am',   tags:['#cafealpaso','#coffeetime','#martes','#morningcoffee','#cafe[Ciudad]'] },
+    2: { pilar:'comunidad', fmt:'📊 Story',    titulo:'¿Leche de avena o entera?',   idea:'Poll clásico del mundo del café. Simple, rápida y con altísima participación. Muestra el resultado y haz un comentario divertido sobre el ganador.',                          caption:'(Solo en Stories)',                                                                                   story:'"¿Con qué leche te preparamos? 🌱 Avena / 🥛 Entera" + poll + resultado al día siguiente',          tip:'Este poll específico es de los que más se comparten en Stories de café. Úsalo cuando necesites un pico de interacciones.', horario:'8am – 10am',  tags:['#cafe[Ciudad]','#specialtycoffee'] },
+    3: { pilar:'bebida',    fmt:'🎬 Reel',     titulo:'El cold brew — proceso',      idea:'Video del proceso: café molido grueso → agua fría → reposo → filtrado → el vaso final con hielo. Si no tienes cold brew, muestra otra bebida de preparación especial.',        caption:'Horas de espera para segundos de placer ☕\nPreparado con el café que tostamos nosotros.\n📍 [Tu dirección]', story:'"¿Probaste nuestro cold brew? ☕" + encuesta + disponibilidad del día',         tip:'El proceso de cold brew es muy visual y genera curiosidad. Tu audiencia probablemente nunca lo vio en detalle.',  horario:'11am – 1pm',  tags:['#coldbrew','#specialtycoffee','#coffeeroaster','#barista','#coffeelovers','#cafe[Ciudad]'] },
+    4: { pilar:'grano',     fmt:'📸 Carrusel', titulo:'Del grano al vaso',           idea:'El viaje completo del café: origen → cosecha → tostado → molienda → extracción → tu vaso. 5–6 slides. Educativo, shareable y muy representativo de tu propuesta de valor.',  caption:'De la planta a tu vaso, con nuestras manos en cada paso ☕\n→ desliza para ver el viaje completo', story:'"¿Cuántos pasos crees que tiene nuestro café?" + sticker de pregunta + link al carrusel',          tip:'Este carrusel puede vivir en tus Destacados como presentación permanente de tu proceso. Vale la pena hacerlo muy bien.', horario:'12pm – 2pm',  tags:['#specialtycoffee','#singleorigin','#coffeeroaster','#craftcoffee','#freshroasted','#cafe[Ciudad]'] },
+    5: { pilar:'ritual',    fmt:'🎬 Reel',     titulo:'Sábado en el local',          idea:'Ambiente del local un sábado — el movimiento auténtico, el espacio, los detalles. El ambiente como protagonista. Elige música que pegue con el momento.',                    caption:'El sábado también tiene lugar para el buen café ☕\n📍 [Tu dirección]',                            story:'Ambiente del sábado en Stories + "¿Ya viniste hoy?" + encuesta',                                    tip:'El ASMR de una cafetería el sábado (la máquina, voces de fondo, música) funciona muy bien como Reel de ambiente.', horario:'9am – 11am',  tags:['#specialtycoffee','#cafe[Ciudad]','#coffeeshop','#cafealpaso','#weekend'] },
+    6: { pilar:'bebida',    fmt:'📸 Foto',     titulo:'Cappuccino de domingo',       idea:'La bebida más elegante del menú, con la mejor composición fotográfica posible. Luz natural. Fondo limpio. El cappuccino como pequeña obra de arte.',                          caption:'Un cappuccino bien hecho es una obra de arte ☕\nLos domingos también.\n📍 [Tu dirección]',       story:'"¿Latte art o sin arte? 🤔" poll + foto del cappuccino',                                            tip:'Domingo: la foto más cuidada de la semana. Mejor luz, mejor ángulo, mejor latte art que puedas hacer.',  horario:'9am – 11am',  tags:['#cappuccino','#latteart','#specialtycoffee','#barista','#coffeelovers','#cafe[Ciudad]'] },
+  },
+  D: {
+    0: { pilar:'ritual',    fmt:'🎬 Reel',     titulo:'Rutina de lunes — al paso',   idea:'El lunes como oportunidad positiva: el ritual rápido de alguien que entra, pide, recibe y sigue su día. Energético, rápido, con música motivadora.',                         caption:'El lunes se supera con buen café ☕\nAbrimos a las 7am.\n📍 [Tu dirección]',                    story:'"Semana nueva, café nuevo ☕ ¿Cómo empiezas el lunes?" + poll de ánimo',                             tip:'Publica a las 7am exacto. Alguien que todavía no fue al local puede decidir ir después de ver este Reel en camino al trabajo.', horario:'7am – 8am',   tags:['#lunes','#cafealpaso','#specialtycoffee','#morningcoffee','#cafe[Ciudad]'] },
+    1: { pilar:'bebida',    fmt:'📸 Carrusel', titulo:'Nuestras bebidas más pedidas',idea:'Top 3–4 bebidas del menú. Cada slide: foto de la bebida + nombre + descripción corta. Funciona como menú visual que la gente guarda para recordar qué pedir cuando viene.',   caption:'Las favoritas de siempre 👇 ¿Cuál es la tuya? ☕\n→ desliza para verlas todas',                   story:'"¿Ya probaste todas? 🤔" + encuesta + link al carrusel',                                            tip:'Este carrusel tipo menú visual tiene altísimo porcentaje de guardados. La gente lo guarda para saber qué pedir.', horario:'11am – 1pm',  tags:['#specialtycoffee','#cafe[Ciudad]','#coffeelovers','#espresso','#cappuccino','#cafealpaso'] },
+    2: { pilar:'grano',     fmt:'📊 Story',    titulo:'¿Conoces el origen del café?',idea:'Story educativa: "Hoy servimos café de [país]. ¿Lo conocías?" Poll Sí/No. Después comparte un dato breve sobre ese país de origen. Corta, educativa y con alto engagement.', caption:'(Solo en Stories)',                                                                                   story:'"Hoy servimos café de [país] ☕ ¿Lo conocías?" + Sí/No + dato del día sobre ese origen',            tip:'Después del poll, comparte algo sobre ese país. La gente aprende algo y empieza a asociarte con conocimiento de café.', horario:'8am – 10am',  tags:['#singleorigin','#specialtycoffee','#cafe[Ciudad]'] },
+    3: { pilar:'grano',     fmt:'🎬 Reel',     titulo:'Del tostador al molino',      idea:'Proceso rápido: café tostado saliendo del tostador → enfriado → va al molino → el polvo fino cae → la extracción. Todo en 15–20 segundos. Sin texto, solo la música.',       caption:'Así llega frescura a tu vaso ☕\nDel tostador directo a la taza.\n📍 [Tu dirección]',              story:'"Fragmento del proceso + "¿Sabías que lo hacemos así?" + sticker de reacción',                      tip:'El molino en acción es de los clips más hipnóticos del mundo del café. Filma en primer plano muy cerrado para que se vea el detalle.', horario:'11am – 1pm',  tags:['#coffeeroaster','#freshroasted','#specialtycoffee','#barista','#craftcoffee','#cafe[Ciudad]'] },
+    4: { pilar:'ritual',    fmt:'📸 Foto',     titulo:'Viernes — café especial',     idea:'Foto elegante del café del viernes. Puedes nombrar la bebida de ese día como "especial de viernes" aunque sea la de siempre. Genera urgencia y motiva la visita al terminar la semana.', caption:'El viernes merece algo especial ☕\nHoy: [bebida del día] — solo por hoy.\n📍 [Tu dirección]', story:'"🎉 Especial de viernes: [nombre] — disponible hoy. ¿Vienes?" + contador',                          tip:'Si puedes nombrar algo especial solo los viernes, aunque sea el caption, crea un ritual semanal que la gente espera.',  horario:'7am – 9am',   tags:['#viernes','#specialtycoffee','#cafe[Ciudad]','#cafealpaso','#friday'] },
+    5: { pilar:'bebida',    fmt:'🎬 Reel',     titulo:'El latte perfecto',           idea:'Proceso del latte: extracción del espresso, leche vaporizada texturizándose, el vertido lento y el latte art final. Elegante y técnico a la vez.',                            caption:'Cada latte es diferente. Este es el tuyo ☕\n📍 [Tu dirección]',                                  story:'"¿Con nombre en el vaso o sin nombre? 😄" encuesta + making-of del latte',                          tip:'El latte art filmado desde 90° exacto (directamente desde arriba) es el ángulo más fotogénico. No te lo pierdas.',  horario:'10am – 12pm', tags:['#latteart','#barista','#latte','#specialtycoffee','#baristalife','#cafe[Ciudad]'] },
+    6: { pilar:'comunidad', fmt:'📸 Foto',     titulo:'Gracias por elegirnos',       idea:'Foto de cliente feliz con permiso, repost de mención, o el mostrador con ambiente cálido. Caption de gratitud y comunidad. Domingo tarde es el momento ideal.',               caption:'Esto es por ustedes ☕\nGracias por elegirnos cada día.\nNos vemos el lunes.\n📍 [Tu dirección]', story:'"¿Ya nos etiquetaste esta semana? ☕ Reposteamos todas 🙌"',                                        tip:'Domingo tarde es ideal para contenido de gratitud. La gente está relajada y más receptiva a mensajes emotivos y cercanos.', horario:'5pm – 7pm',   tags:['#specialtycoffee','#coffeelovers','#cafe[Ciudad]','#cafealpaso'] },
+  }
+};
+
+const SPECIAL = {
+  '2026-5-3':  '¡Empieza el plan hoy! Prioridad: optimiza tu perfil (bio, link, foto de perfil).',
+  '2026-5-4':  'Semana 1 — graba los primeros Reels del proceso de tostado esta semana.',
+  '2026-5-11': 'Semana 2 — lanza la contraseña "PRIMERA VEZ" en Stories hoy.',
+  '2026-5-18': 'Semana 3 — contacta 3–5 micro-influencers locales para canje.',
+  '2026-5-25': 'Semana 4 — revisa métricas: ¿qué Reel tuvo más alcance? Replícalo.',
+  '2026-6-1':  '¡Inicio de junio! Lanza el #LoteDelMes con el café nuevo.',
+  '2026-6-8':  'Segunda semana de junio — mide el crecimiento vs. mayo.',
+  '2026-6-15': 'Mitad de junio — prueba al menos un Reel con audio trending nuevo.',
+  '2026-6-22': 'Última semana de junio — planifica julio con los aprendizajes de 2 meses.',
+};
+
+const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DNAMES  = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const TODAY   = new Date(2026, 4, 3);
+
+let curYear = 2026, curMonth = 4;
+
+function getContent(date) {
+  const jsDay = date.getDay();
+  const dayIdx = jsDay === 0 ? 6 : jsDay - 1;
+  const ref  = new Date(2026, 4, 4);
+  const diff = Math.floor((date - ref) / 604800000);
+  const wk   = ((diff % 4) + 4) % 4;
+  return T[['A','B','C','D'][wk]][dayIdx];
+}
+
+function renderCal() {
+  document.getElementById('monthTitle').textContent = MONTHS[curMonth] + ' ' + curYear;
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const first = new Date(curYear, curMonth, 1);
+  const last  = new Date(curYear, curMonth + 1, 0);
+  let startDow = first.getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+
+  for (let i = 0; i < startDow; i++) {
+    const e = document.createElement('div');
+    e.className = 'day empty';
+    grid.appendChild(e);
+  }
+
+  for (let d = 1; d <= last.getDate(); d++) {
+    const date = new Date(curYear, curMonth, d);
+    const ct   = getContent(date);
+    const pil  = P[ct.pilar];
+    const isToday = date.toDateString() === TODAY.toDateString();
+    const isPast  = date < TODAY && !isToday;
+    const key  = curYear + '-' + (curMonth + 1) + '-' + d;
+    const sp   = SPECIAL[key];
+
+    const cell = document.createElement('div');
+    cell.className = 'day' + (isToday ? ' today' : '') + (isPast ? ' past' : '');
+
+    const numHtml = isToday
+      ? '<div class="d-num" style="background:' + P.ritual.c + ';color:white;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">' + d + '</div>'
+      : '<div class="d-num">' + d + '</div>';
+
+    cell.innerHTML =
+      '<div class="d-strip" style="background:' + pil.c + '"></div>' +
+      numHtml +
+      '<div class="d-fmt" style="background:' + pil.bg + ';color:' + pil.c + '">' + ct.fmt + '</div>' +
+      '<div class="d-title">' + ct.titulo + '</div>' +
+      (sp ? '<div class="d-special">⭐ Especial</div>' : '') +
+      '<div class="st-badge">ST</div>';
+
+    cell.onclick = (function(d2, ct2, sp2) {
+      return function() { openModal(d2, ct2, sp2); };
+    })(date, ct, sp);
+
+    grid.appendChild(cell);
+  }
+}
+
+function changeMonth(dir) {
+  curMonth += dir;
+  if (curMonth > 11) { curMonth = 0; curYear++; }
+  if (curMonth < 0)  { curMonth = 11; curYear--; }
+  renderCal();
+}
+
+function openModal(date, ct, sp) {
+  const pil = P[ct.pilar];
+  document.getElementById('mDate').textContent  = DNAMES[date.getDay()] + ' ' + date.getDate() + ' de ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear();
+  document.getElementById('mTitle').textContent = ct.titulo;
+  const mp = document.getElementById('mPilar');
+  mp.textContent = pil.icon + ' ' + pil.label;
+  mp.style.cssText = 'background:' + pil.bg + ';color:' + pil.c + ';display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;margin-top:8px';
+
+  const tagsHtml = ct.tags.map(function(t) { return '<span class="tag">' + t + '</span>'; }).join('');
+  const captionHtml = ct.caption.replace(/\n/g, '<br>');
+
+  document.getElementById('mBody').innerHTML =
+    '<div class="m-sec">' +
+      '<div class="m-sec-title">Formato y Horario</div>' +
+      '<span class="fmt-badge" style="background:' + pil.bg + ';color:' + pil.c + '">' + ct.fmt + '</span>' +
+      '<span class="hora-badge">🕐 ' + ct.horario + '</span>' +
+    '</div>' +
+    '<div class="m-sec">' +
+      '<div class="m-sec-title">Idea de contenido</div>' +
+      '<div class="m-sec-body">' + ct.idea + '</div>' +
+    '</div>' +
+    '<div class="m-sec">' +
+      '<div class="m-sec-title">Caption sugerido</div>' +
+      '<div class="caption-box">' + captionHtml + '</div>' +
+    '</div>' +
+    '<div class="m-sec">' +
+      '<div class="m-sec-title">📱 Story del día</div>' +
+      '<div class="story-box">' + ct.story + '</div>' +
+    '</div>' +
+    '<div class="m-sec">' +
+      '<div class="m-sec-title">Hashtags sugeridos</div>' +
+      '<div class="tags">' + tagsHtml + '</div>' +
+    '</div>' +
+    '<div class="m-sec">' +
+      '<div class="m-sec-title">💡 Tip del día</div>' +
+      '<div class="tip-box">' + ct.tip + '</div>' +
+    '</div>' +
+    (sp ? '<div class="m-sec"><div class="m-sec-title">⭐ Nota especial de la semana</div><div class="special-box">' + sp + '</div></div>' : '');
+
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeOverlay(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function switchTab(id) {
+  ['cal','strat','ht','tips'].forEach(function(t) {
+    document.getElementById('tab-' + t).classList.toggle('hidden', t !== id);
+  });
+  document.querySelectorAll('.tab').forEach(function(el, i) {
+    el.classList.toggle('active', ['cal','strat','ht','tips'][i] === id);
+  });
+}
+
+const CHECKS = [
+  'Foto de perfil: logo claro y legible en tamaño pequeño',
+  'Nombre en el perfil incluye "café" + ciudad (ej: Nombre · Café · Ciudad)',
+  'Bio con concepto + diferenciador + horario + CTA',
+  'Link en bio con dirección, menú y horarios',
+  'Destacados de Stories: Ubícanos, Nuestro café, Menú, Clientes, Novedades',
+  'Ubicación del local creada y verificada en Instagram',
+  'Geotag activado en todas las publicaciones',
+  'Grupos de hashtags guardados en Instagram (los 3 niveles)',
+  'Respuesta a DMs en menos de 1 hora en horario matutino',
+  'Contraseña "PRIMERA VEZ" activa en Stories',
+];
+
+function renderChecklist() {
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem('igchecklist') || '{}'); } catch(e) {}
+  document.getElementById('checklist').innerHTML = CHECKS.map(function(item, i) {
+    return '<div class="cl-item" onclick="toggleCheck(' + i + ')">' +
+      '<div class="cl-check' + (saved[i] ? ' done' : '') + '">' + (saved[i] ? '✓' : '') + '</div>' +
+      '<span class="cl-label' + (saved[i] ? ' done' : '') + '">' + item + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function toggleCheck(i) {
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem('igchecklist') || '{}'); } catch(e) {}
+  saved[i] = !saved[i];
+  try { localStorage.setItem('igchecklist', JSON.stringify(saved)); } catch(e) {}
+  renderChecklist();
+}
+
+renderCal();
+renderChecklist();
+</script>
+</body>
+</html>
